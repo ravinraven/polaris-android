@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String serversPreferenceKey = "polaris_servers";
@@ -50,11 +51,11 @@ class SavedServer {
     );
   }
 
+  // The token is left out on purpose: it lives in secure storage, not in the plain preferences.
   Map<String, dynamic> toJson() => {
         'url': url,
         if (name != null) 'name': name,
         if (username != null) 'username': username,
-        if (token != null) 'token': token,
         'lastUsed': lastUsed.millisecondsSinceEpoch,
       };
 
@@ -88,14 +89,20 @@ String displayHost(String url) {
 }
 
 // The servers this device has connected to, with the login for each, most recently used first.
+// The list itself is kept in shared preferences; each login token is encrypted in secure storage
+// (Android Keystore / iOS Keychain), which Android backups leave out (see res/xml/backup_rules.xml).
 class Store extends ChangeNotifier {
   final Map<String, SavedServer> _servers = {};
-  // Completes once the saved list has been read from storage. Loading starts right away.
+  final FlutterSecureStorage _secureStorage;
+  bool _migratedLegacy = false;
+  // Completes once the saved list and tokens have been read. Loading starts right away.
   late final Future<void> ready;
 
-  Store() {
+  Store({FlutterSecureStorage? secureStorage}) : _secureStorage = secureStorage ?? const FlutterSecureStorage() {
     ready = _load();
   }
+
+  static String tokenKey(String url) => 'polaris_token:$url';
 
   List<SavedServer> get servers {
     final list = _servers.values.toList();
@@ -117,6 +124,7 @@ class Store extends ChangeNotifier {
     await ready;
     final existing = _servers[url] ?? SavedServer(url: url, lastUsed: DateTime.now());
     _servers[url] = existing.copyWith(username: username, token: token);
+    await _writeToken(url, token);
     await _save();
   }
 
@@ -128,6 +136,7 @@ class Store extends ChangeNotifier {
       return;
     }
     _servers[url] = existing.copyWith(clearToken: true);
+    await _writeToken(url, null);
     await _save();
   }
 
@@ -146,6 +155,7 @@ class Store extends ChangeNotifier {
   Future<void> remove(String url) async {
     await ready;
     if (_servers.remove(url) != null) {
+      await _writeToken(url, null);
       await _save();
     }
   }
@@ -169,7 +179,52 @@ class Store extends ChangeNotifier {
       }
     }
     await _migrateLegacy(prefs);
+    await _loadTokens(prefs);
     notifyListeners();
+  }
+
+  // Reads each server's token from secure storage. A token still held in plain preferences (from an
+  // older version) is moved into secure storage first.
+  Future<void> _loadTokens(SharedPreferences prefs) async {
+    var movedPlainTokens = false;
+    for (final server in _servers.values.toList()) {
+      final plainToken = server.token;
+      if (plainToken != null) {
+        await _writeToken(server.url, plainToken);
+        movedPlainTokens = true;
+        continue;
+      }
+      String? token;
+      try {
+        token = await _secureStorage.read(key: tokenKey(server.url));
+      } catch (e) {
+        // For example a token restored from a backup whose key stayed on the old phone. Log in again.
+        developer.log('Could not read the saved login for ${server.url}', error: e);
+        await _writeToken(server.url, null);
+      }
+      if (token != null && token.isNotEmpty) {
+        _servers[server.url] = server.copyWith(token: token);
+      }
+    }
+    if (movedPlainTokens || _migratedLegacy) {
+      await _save(prefs);
+      await prefs.remove(legacyAuthHostPreferenceKey);
+      await prefs.remove(legacyTokenPreferenceKey);
+      await prefs.remove(legacyUsernamePreferenceKey);
+    }
+  }
+
+  Future<void> _writeToken(String url, String? token) async {
+    try {
+      if (token == null) {
+        await _secureStorage.delete(key: tokenKey(url));
+      } else {
+        await _secureStorage.write(key: tokenKey(url), value: token);
+      }
+    } catch (e) {
+      // The login still works for this session; it just won't be remembered.
+      developer.log('Could not update the saved login for $url', error: e);
+    }
   }
 
   // Earlier versions kept one server URL and one login. Carry them over so nobody has to log in again.
@@ -193,11 +248,7 @@ class Store extends ChangeNotifier {
     if (lastHost != null && lastHost.isNotEmpty && _servers[lastHost] == null) {
       _servers[lastHost] = SavedServer(url: lastHost, lastUsed: DateTime.fromMillisecondsSinceEpoch(2));
     }
-
-    await _save(prefs);
-    await prefs.remove(legacyAuthHostPreferenceKey);
-    await prefs.remove(legacyTokenPreferenceKey);
-    await prefs.remove(legacyUsernamePreferenceKey);
+    _migratedLegacy = true; // _loadTokens saves the list and removes the old keys once the token is secure
   }
 
   Future<void> _save([SharedPreferences? prefs]) async {

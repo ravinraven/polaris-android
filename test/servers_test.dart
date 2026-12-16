@@ -1,6 +1,7 @@
 import 'harness.dart';
 import 'mock/http_client.dart' as client;
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:polaris/core/authentication.dart' as authentication;
 import 'package:polaris/core/connection.dart' as connection;
@@ -21,10 +22,13 @@ final usernameInputField = find.widgetWithText(TextFormField, usernameFieldLabel
 final passwordInputField = find.widgetWithText(TextFormField, passwordFieldLabel);
 final loginButton = find.widgetWithText(ElevatedButton, loginButtonLabel);
 
+// Tokens go in secure storage, the rest in preferences, as the app stores them.
+Map<String, String> secureTokens(List<servers.SavedServer> list) =>
+    {for (final s in list.where((s) => s.token != null)) servers.Store.tokenKey(s.url): s.token!};
+
 String savedServersJson(List<servers.SavedServer> list) =>
     '[${list.map((s) => '{"url":"${s.url}","lastUsed":${s.lastUsed.millisecondsSinceEpoch}'
         '${s.username != null ? ',"username":"${s.username}"' : ''}'
-        '${s.token != null ? ',"token":"${s.token}"' : ''}'
         '${s.name != null ? ',"name":"${s.name}"' : ''}}').join(',')}]';
 
 Future<void> openDrawer(WidgetTester tester) async {
@@ -46,6 +50,8 @@ void main() {
         authentication.usernamePreferenceKey: 'good-username',
       });
 
+      FlutterSecureStorage.setMockInitialValues({});
+
       final store = servers.Store();
       await store.ready;
 
@@ -54,11 +60,50 @@ void main() {
       expect(saved?.token, 'auth-token');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(authentication.tokenPreferenceKey), isNull);
-      expect(prefs.getString(servers.serversPreferenceKey), contains('auth-token'));
+      expect(prefs.getString(authentication.authHostPreferenceKey), isNull);
+      expect(prefs.getString(servers.serversPreferenceKey), isNot(contains('auth-token')));
+      expect(await const FlutterSecureStorage().read(key: servers.Store.tokenKey(client.goodHostURI)), 'auth-token');
+    });
+
+    test('keeps tokens in secure storage, never in preferences', () async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      const secure = FlutterSecureStorage();
+
+      final store = servers.Store();
+      await store.saveCredentials('http://a', 'user', 'secret-token');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(servers.serversPreferenceKey), isNot(contains('secret-token')));
+      expect(await secure.read(key: servers.Store.tokenKey('http://a')), 'secret-token');
+
+      final reloaded = servers.Store();
+      await reloaded.ready;
+      expect(reloaded.find('http://a')?.hasCredentials, isTrue);
+
+      await reloaded.forgetCredentials('http://a');
+      expect(await secure.read(key: servers.Store.tokenKey('http://a')), isNull);
+      await reloaded.saveCredentials('http://a', 'user', 'secret-token');
+      await reloaded.remove('http://a');
+      expect(await secure.read(key: servers.Store.tokenKey('http://a')), isNull);
+    });
+
+    test('moves a token saved in the server list into secure storage', () async {
+      SharedPreferences.setMockInitialValues({
+        servers.serversPreferenceKey: '[{"url":"http://a","username":"u","token":"plain-token","lastUsed":1}]',
+      });
+      FlutterSecureStorage.setMockInitialValues({});
+
+      final store = servers.Store();
+      await store.ready;
+      expect(store.find('http://a')?.token, 'plain-token');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(servers.serversPreferenceKey), isNot(contains('plain-token')));
+      expect(await const FlutterSecureStorage().read(key: servers.Store.tokenKey('http://a')), 'plain-token');
     });
 
     test('lists the most recently used server first and renames and removes', () async {
       SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
       final store = servers.Store();
       await store.remember('http://a');
       await Future<void>.delayed(const Duration(milliseconds: 2));
@@ -103,16 +148,18 @@ void main() {
   });
 
   testWidgets('Connect screen offers saved servers and logs straight in', (WidgetTester tester) async {
-    await Harness.create(preferences: {
-      servers.serversPreferenceKey: savedServersJson([
-        servers.SavedServer(
-            url: client.goodHostURI,
-            name: 'Home',
-            username: 'good-username',
-            token: 'auth-token',
-            lastUsed: DateTime(2026)),
-      ]),
-    });
+    final saved = [
+      servers.SavedServer(
+          url: client.goodHostURI,
+          name: 'Home',
+          username: 'good-username',
+          token: 'auth-token',
+          lastUsed: DateTime(2026)),
+    ];
+    await Harness.create(
+      preferences: {servers.serversPreferenceKey: savedServersJson(saved)},
+      secureValues: secureTokens(saved),
+    );
     await tester.pumpWidget(const PolarisApp());
     await tester.pumpAndSettle();
 
@@ -123,19 +170,23 @@ void main() {
   });
 
   testWidgets('Switching servers from the drawer keeps each login', (WidgetTester tester) async {
-    await Harness.create(preferences: {
-      connection.hostPreferenceKey: client.goodHostURI,
-      servers.serversPreferenceKey: savedServersJson([
-        servers.SavedServer(
-            url: client.goodHostURI,
-            name: 'Home',
-            username: 'good-username',
-            token: 'auth-token',
-            lastUsed: DateTime(2026, 2)),
-        servers.SavedServer(
-            url: otherHostURI, name: 'Cabin', username: 'cabin-user', token: 'other-token', lastUsed: DateTime(2026, 1)),
-      ]),
-    });
+    final saved = [
+      servers.SavedServer(
+          url: client.goodHostURI,
+          name: 'Home',
+          username: 'good-username',
+          token: 'auth-token',
+          lastUsed: DateTime(2026, 2)),
+      servers.SavedServer(
+          url: otherHostURI, name: 'Cabin', username: 'cabin-user', token: 'other-token', lastUsed: DateTime(2026, 1)),
+    ];
+    await Harness.create(
+      preferences: {
+        connection.hostPreferenceKey: client.goodHostURI,
+        servers.serversPreferenceKey: savedServersJson(saved),
+      },
+      secureValues: secureTokens(saved),
+    );
     await tester.pumpWidget(const PolarisApp());
     await tester.pumpAndSettle();
     expect(startupPage, findsNothing);

@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_settings_screens/flutter_settings_screens.dart';
 import 'mock/http_client.dart' as mock;
 import 'mock/media_cache.dart' as mock;
@@ -42,8 +43,9 @@ class Harness {
     return create(preferences: reconnectPreferences);
   }
 
-  static Future<Harness> create({Map<String, Object>? preferences}) async {
+  static Future<Harness> create({Map<String, Object>? preferences, Map<String, String>? secureValues}) async {
     SharedPreferences.setMockInitialValues(preferences ?? {});
+    FlutterSecureStorage.setMockInitialValues(secureValues ?? {});
     await Settings.init();
 
     getIt.allowReassignment = true;
