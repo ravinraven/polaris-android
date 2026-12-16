@@ -19,6 +19,9 @@ const connectButtonLabel = 'CONNECT';
 const disconnectButtonLabel = 'DISCONNECT';
 const loginButtonLabel = 'LOGIN';
 const offlineModeButtonLabel = 'BROWSE OFFLINE';
+const savedServersLabel = 'Saved servers';
+const manageServersButtonLabel = 'MANAGE';
+String loggingInTo(String server) => 'Log in to $server';
 
 // Collection tabs
 const tabFiles = 'FILES';
@@ -93,6 +96,23 @@ const drawerOfflineMode = 'Offline mode';
 const drawerLogOut = 'Log Out';
 const unknownUser = 'Offline User';
 const unknownHost = 'Unknown Host';
+const drawerSwitchServer = 'Switch server';
+
+// Servers
+const serversTitle = 'Servers';
+const addServer = 'Add a server';
+const renameServer = 'Rename';
+const removeServer = 'Remove';
+const serverNameFieldLabel = 'Name';
+const serverNameHint = 'Leave empty to show the address';
+const cancelButtonLabel = 'CANCEL';
+const saveButtonLabel = 'SAVE';
+const removeButtonLabel = 'REMOVE';
+const currentServer = 'Connected';
+const serverOptions = 'Server options';
+const notLoggedIn = 'Not logged in';
+String removeServerQuestion(String server) => 'Remove $server and its saved login from this device?';
+String loggedInAs(String username) => 'Logged in as $username';
 
 // Playback
 const queueTitle = 'Queue';
