@@ -124,6 +124,19 @@ const nowPlaying = 'Now Playing';
 const upNext = 'Up Next';
 const upNextNothing = 'End of the queue';
 const upNextNothingSubtitle = 'No upcoming song';
+const seekBarLabel = 'Song position';
+const queueSaveTooltip = 'Save as playlist';
+const queueClearTooltip = 'Clear the queue';
+const playTooltip = 'Play';
+const pauseTooltip = 'Pause';
+const previousTooltip = 'Previous song';
+const nextTooltip = 'Next song';
+const repeatOffTooltip = 'Repeat is off';
+const repeatOnTooltip = 'Repeat is on';
+const shuffleOffTooltip = 'Shuffle is off';
+const shuffleOnTooltip = 'Shuffle is on';
+const clearFilterTooltip = 'Clear the filter';
+String queueSummary(int songs, String duration) => songs == 1 ? '1 song · $duration' : '$songs songs · $duration';
 
 // Song info
 const songInfoPopupTitle = 'Song Details';

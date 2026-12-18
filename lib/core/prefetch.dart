@@ -178,14 +178,20 @@ class Manager {
     return null;
   }
 
-  // TODO This can deadlock. See https://github.com/ryanheise/just_audio/issues/594
+  // A download that stalls (no error, no data) used to block all prefetching forever, because just_audio's
+  // caching source does not always recover from network trouble
+  // (https://github.com/ryanheise/just_audio/issues/594). Give up on a silent download so the next song,
+  // or this one on a later pass, can be fetched.
+  static const prefetchStartTimeout = Duration(seconds: 30);
+  static const prefetchIdleTimeout = Duration(seconds: 30);
+
   Future<void> _prefetch(StreamAudioSource audioSource) async {
     final MediaItem mediaItem = audioSource.tag;
     final String path = mediaItem.getSongPath();
     try {
       developer.log("Beginning prefetch for song: $path");
-      final response = await audioSource.request();
-      await for (List<int> bytes in response.stream) {
+      final response = await audioSource.request().timeout(prefetchStartTimeout);
+      await for (List<int> bytes in response.stream.timeout(prefetchIdleTimeout)) {
         bytes;
       }
       developer.log("Finished prefetching song: $path");
