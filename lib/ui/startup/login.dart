@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 final getIt = GetIt.instance;
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({Key? key}) : super(key: key);
+  const LoginForm({super.key});
 
   @override
   State<LoginForm> createState() => _LoginFormState();

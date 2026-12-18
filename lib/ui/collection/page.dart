@@ -18,7 +18,7 @@ import '../strings.dart';
 final getIt = GetIt.instance;
 
 class CollectionPage extends StatefulWidget {
-  const CollectionPage({Key? key}) : super(key: key);
+  const CollectionPage({super.key});
 
   @override
   State<CollectionPage> createState() => _CollectionPageState();

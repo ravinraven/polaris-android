@@ -49,7 +49,7 @@ String connectionErrorText(connection.Error error) {
 }
 
 class ServerPicker extends StatelessWidget {
-  const ServerPicker({Key? key}) : super(key: key);
+  const ServerPicker({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -107,8 +107,7 @@ class SavedServerTile extends StatelessWidget {
   final bool isCurrent;
   final VoidCallback onTap;
 
-  const SavedServerTile({Key? key, required this.server, required this.isCurrent, required this.onTap})
-      : super(key: key);
+  const SavedServerTile({super.key, required this.server, required this.isCurrent, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

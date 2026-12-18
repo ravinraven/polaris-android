@@ -14,7 +14,7 @@ class ArtistsList extends StatefulWidget {
   final APIError? _error;
   final void Function() _retryAfterError;
 
-  const ArtistsList(this._artists, this._error, this._retryAfterError, {Key? key}) : super(key: key);
+  const ArtistsList(this._artists, this._error, this._retryAfterError, {super.key});
 
   @override
   State<ArtistsList> createState() => _ArtistsListState();

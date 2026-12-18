@@ -20,7 +20,7 @@ const _splashLogoWidth = 148.75;
 const _logoAspectRatio = 595 / 411;
 
 class StartupPage extends StatefulWidget {
-  const StartupPage({Key? key}) : super(key: key);
+  const StartupPage({super.key});
 
   @override
   State<StartupPage> createState() => _StartupPageState();

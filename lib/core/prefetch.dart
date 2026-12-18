@@ -1,3 +1,8 @@
+// just_audio marks its streaming and caching sources (StreamAudioSource, LockCachingAudioSource) as
+// experimental. The app relies on them on purpose to cache songs while they play; revisit on just_audio
+// upgrades.
+// ignore_for_file: experimental_member_use
+
 import 'dart:async';
 import 'dart:developer' as developer;
 import 'package:audio_service/audio_service.dart';
@@ -95,13 +100,13 @@ class Manager {
   Future<StreamAudioSource?> _pickPlaylistSongToFetch(String host) async {
     final int maxSongsToPreload =
         Settings.getValue<int>(settings.keyNumSongsToPreload) ?? settings.defaultNumSongsToPreload;
-    final SequenceState? sequenceState = audioPlayer.sequenceState;
-    final List<IndexedAudioSource> effectiveSequence = sequenceState?.effectiveSequence ?? [];
-    final int currentIndex = sequenceState?.currentIndex ?? -1;
+    final SequenceState sequenceState = audioPlayer.sequenceState;
+    final List<IndexedAudioSource> effectiveSequence = sequenceState.effectiveSequence;
+    final int currentIndex = sequenceState.currentIndex ?? -1;
 
     int currentEffectiveIndex;
     if (audioPlayer.shuffleModeEnabled) {
-      currentEffectiveIndex = sequenceState?.shuffleIndices.indexOf(currentIndex) ?? -1;
+      currentEffectiveIndex = sequenceState.shuffleIndices.indexOf(currentIndex);
     } else {
       currentEffectiveIndex = currentIndex;
     }

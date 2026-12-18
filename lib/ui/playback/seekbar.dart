@@ -16,8 +16,8 @@ class SeekBar extends StatefulWidget {
     required this.duration,
     required this.position,
     this.onChangeEnd,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   State<SeekBar> createState() => _SeekBarState();

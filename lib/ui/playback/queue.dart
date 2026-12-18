@@ -25,7 +25,7 @@ final getIt = GetIt.instance;
 const songHeight = 64.0;
 
 class QueuePage extends StatefulWidget {
-  const QueuePage({Key? key}) : super(key: key);
+  const QueuePage({super.key});
 
   @override
   State<QueuePage> createState() => _QueuePageState();
@@ -55,8 +55,7 @@ class _QueuePageState extends State<QueuePage> {
 
   Future<void> _reorder(List<IndexedAudioSource> sequence, int oldIndex, int newIndex) async {
     final reordered = List<IndexedAudioSource>.of(sequence);
-    final moved = reordered.removeAt(oldIndex);
-    reordered.insert(oldIndex < newIndex ? newIndex - 1 : newIndex, moved);
+    reordered.insert(newIndex, reordered.removeAt(oldIndex));
     setState(() => _pendingOrder = reordered);
     try {
       await getIt<Playlist>().moveSong(oldIndex, newIndex);
@@ -100,7 +99,8 @@ class _QueuePageState extends State<QueuePage> {
               },
               itemCount: sequence.length,
               itemExtent: songHeight,
-              onReorder: (int oldIndex, int newIndex) => _reorder(sequence, oldIndex, newIndex),
+              // onReorderItem reports where the song ends up (unlike the old onReorder).
+              onReorderItem: (int oldIndex, int newIndex) => _reorder(sequence, oldIndex, newIndex),
               scrollController: _scrollControllerFor(max(currentIndex, 0), sequence.length, constraints.maxHeight),
               physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             );
@@ -253,7 +253,7 @@ Widget _currentSongIcon(BuildContext context, bool isPlaying, ProcessingState st
 class SavePlaylistDialog extends StatefulWidget {
   final String? suggestedName;
 
-  const SavePlaylistDialog({required this.suggestedName, Key? key}) : super(key: key);
+  const SavePlaylistDialog({required this.suggestedName, super.key});
 
   @override
   State<SavePlaylistDialog> createState() => _SavePlaylistDialogState();
@@ -276,7 +276,7 @@ class _SavePlaylistDialogState extends State<SavePlaylistDialog> {
     _controller.removeListener(_validate);
   }
 
-  _validate() {
+  void _validate() {
     setState(() {
       isValidName = _controller.text.trim().isNotEmpty;
     });
@@ -300,11 +300,9 @@ class _SavePlaylistDialogState extends State<SavePlaylistDialog> {
                   final AudioPlayer audioPlayer = getIt<AudioPlayer>();
                   final Playlist playlist = getIt<Playlist>();
                   final tracks =
-                      audioPlayer.sequenceState?.sequence.map((e) => (e.tag as MediaItem).getSongPath()).toList();
-                  if (tracks != null) {
-                    client.apiClient?.savePlaylist(_controller.text, tracks);
-                    playlist.setName(_controller.text);
-                  }
+                      audioPlayer.sequenceState.sequence.map((e) => (e.tag as MediaItem).getSongPath()).toList();
+                  client.apiClient?.savePlaylist(_controller.text, tracks);
+                  playlist.setName(_controller.text);
                   Navigator.of(context).pop();
                 },
           child: const Text(queueSave),

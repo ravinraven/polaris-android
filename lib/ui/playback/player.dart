@@ -24,7 +24,7 @@ final getIt = GetIt.instance;
 const exampleArt = 'Leviathan/OST - Anime/Howl\'s Moving Castle/2004 - Howl\'s Moving Castle Soundtrack/Folder.jpg';
 
 class PlayerPage extends StatelessWidget {
-  const PlayerPage({Key? key}) : super(key: key);
+  const PlayerPage({super.key});
 
   @override
   Widget build(BuildContext context) {

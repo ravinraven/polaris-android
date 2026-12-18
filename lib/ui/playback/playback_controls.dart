@@ -8,7 +8,7 @@ final getIt = GetIt.instance;
 class PlaybackControls extends StatelessWidget {
   final bool mini;
 
-  const PlaybackControls({Key? key, this.mini = false}) : super(key: key);
+  const PlaybackControls({super.key, this.mini = false});
 
   @override
   Widget build(BuildContext context) {

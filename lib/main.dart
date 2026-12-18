@@ -300,7 +300,7 @@ class PolarisRouterDelegate extends RouterDelegate<PolarisPath>
 }
 
 class PolarisApp extends StatefulWidget {
-  const PolarisApp({Key? key}) : super(key: key);
+  const PolarisApp({super.key});
 
   @override
   State<PolarisApp> createState() => _PolarisAppState();

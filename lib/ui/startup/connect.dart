@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 final getIt = GetIt.instance;
 
 class ConnectForm extends StatefulWidget {
-  const ConnectForm({Key? key}) : super(key: key);
+  const ConnectForm({super.key});
 
   @override
   State<ConnectForm> createState() => _ConnectFormState();
