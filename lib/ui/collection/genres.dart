@@ -92,6 +92,7 @@ class _GenresState extends State<Genres> {
                     : IconButton(
                         onPressed: () => _filterController.clear(),
                         icon: const Icon(Icons.clear),
+                        tooltip: clearFilterTooltip,
                       ),
               ),
               onChanged: (value) => setFilter(value),

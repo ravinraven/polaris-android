@@ -45,7 +45,7 @@ abstract class ContextMenuButton<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final ListTileThemeData tileTheme = ListTileTheme.of(context);
     var iconColor = tileTheme.iconColor;
-    iconColor ??= theme.brightness == Brightness.light ? Colors.black45 : theme.iconTheme.color;
+    iconColor ??= theme.colorScheme.onSurfaceVariant; // what a Material 3 ListTile uses
 
     final icon = Icon(
       this.icon,
