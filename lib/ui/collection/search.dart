@@ -154,7 +154,7 @@ Widget _songWidget(BuildContext context, String path) {
                 child: InkWell(
                   onTap: () {
                     final Playlist playlist = getIt<Playlist>();
-                    playlist.queueLast([path]);
+                    playlist.playNow([path]);
                   },
                   child: ListTile(
                     dense: true,

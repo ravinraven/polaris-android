@@ -46,6 +46,19 @@ class Playlist {
     }
   }
 
+  // Plays the songs right away: they go after the current song and playback skips to them, so the rest of the
+  // queue is kept.
+  Future playNow(List<String> songs) async {
+    final audioSources = await _makeAudioSources(songs);
+    if (audioSources.isEmpty) {
+      return;
+    }
+    final int insertIndex = audioPlayer.audioSources.isEmpty ? 0 : 1 + (audioPlayer.currentIndex ?? 0);
+    await audioPlayer.insertAudioSources(insertIndex, audioSources);
+    await audioPlayer.seek(Duration.zero, index: insertIndex);
+    audioPlayer.play();
+  }
+
   // Moves the song at oldIndex so that it ends up at newIndex.
   Future moveSong(int oldIndex, int newIndex) async {
     final length = audioPlayer.audioSources.length;

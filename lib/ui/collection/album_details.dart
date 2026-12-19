@@ -372,7 +372,7 @@ class Song extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       child: InkWell(
-        onTap: () => getIt<Playlist>().queueLast([song.path]),
+        onTap: () => getIt<Playlist>().playNow([song.path]),
         child: ListTile(
           leading: ListThumbnail(albumArtwork ?? song.artwork),
           title: Text(song.formatTrackNumberAndTitle(), overflow: TextOverflow.ellipsis),

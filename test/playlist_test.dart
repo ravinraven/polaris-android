@@ -68,4 +68,16 @@ void main() {
     expect(songs.length, 4);
     expect(songs[current + 1], songC);
   });
+
+  test('Play now plays the song and keeps the rest of the queue', () async {
+    final playlist = await queued([songA, songB, songD]);
+    final player = getIt<AudioPlayer>();
+    final current = player.currentIndex ?? 0;
+    await playlist.playNow([songC]);
+    final songs = playlist.getSongs();
+    expect(songs.length, 4);
+    expect(songs[current + 1], songC);
+    expect(player.currentIndex, current + 1);
+    expect(player.playing, isTrue);
+  });
 }

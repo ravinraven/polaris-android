@@ -272,7 +272,7 @@ class Song extends StatelessWidget {
 
   void _onTap() {
     final Playlist playlist = getIt<Playlist>();
-    playlist.queueLast([entry.path]);
+    playlist.playNow([entry.path]);
   }
 }
 
